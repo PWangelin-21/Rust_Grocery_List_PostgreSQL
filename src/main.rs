@@ -11,17 +11,21 @@ fn menu_options() {
         println!("5. Quit");
 }
 
-fn main() {
-        // Calls menu_options function
-        menu_options();
-        // Asks the user to make their selection.
-        println!("Enter your selection (1-5): ");
+fn read_input() -> String {
         // User enters their selection
         let mut selection = String::new();
         // input/output
         // Handles user input.
         io::stdin()
-        .read_line(&mut selection)
-        .expect("Failed to read selection");
-
+            .read_line(&mut selection)
+            .expect("Failed to read selection");
+        selection.trim().to_string()
+}
+fn main() {
+        // Calls menu_options function
+        menu_options();
+        // Asks the user to make their selection.
+        println!("Enter your selection (1-5): ");
+        // takes the user input and stores it
+        let selection = read_input();
 }
