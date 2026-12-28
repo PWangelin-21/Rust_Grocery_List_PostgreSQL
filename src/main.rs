@@ -1,6 +1,61 @@
 // Input/output functionality
 use std::io;
 
+// Generate debug printing.
+#[derive(Debug)]
+// Holds the values of the grocery item
+struct GroceryItem {
+    // Number shown in the list; the user types it to pick this item.
+    id: u32,
+    // Name shown in the list; the user types it to name the item
+    name: String,
+    // Number shown in the list; the user types it to show quantity of the item.
+    quantity: u32,
+    // Checked is a true or false value specifying that the item has been crossed off the list.
+    checked: bool,
+}
+// Methods for grocery item.
+impl GroceryItem {
+    // New item is built with the item starting out unchecked 3 parameters.
+    fn new(id: u32, name: String, quantity: u32) -> GroceryItem {
+        GroceryItem {
+            id,
+            name,
+            quantity,
+            // Begins as unchecked because the user hasn't specified the item has been bought.
+            checked: false,
+        }
+    }
+    // Method to check an item in the grocery list.
+    fn check_off(&mut self) {
+        // Changes checked to true.
+        self.checked = true;
+    }
+}
+// Generate debug printing.
+#[derive(Debug)]
+// The five actions a user can pick from the main menu.
+enum MenuChoice {
+    View,
+    Add,
+    Remove,
+    CheckOff,
+    Quit,
+}
+// Methods for MenuChoice.
+impl MenuChoice {
+    // Turns the user typed choice into a MenuChoice, or none if the input isn't 1-5.
+    fn from_input(input: &str) -> Option<MenuChoice> {
+        match input {
+            "1" => Some(MenuChoice::View),
+            "2" => Some(MenuChoice::Add),
+            "3" => Some(MenuChoice::Remove),
+            "4" => Some(MenuChoice::CheckOff),
+            "5" => Some(MenuChoice::Quit),
+            _ => None,
+        }
+    }
+}
 fn menu_options() {
     // Present grocery list options to the user.
     println!("------ Grocery List Options ------");
@@ -21,37 +76,38 @@ fn read_input() -> String {
         .expect("Failed to read selection");
     selection.trim().to_string()
 }
-
 // Add a new item to the items list that is owned in main.
-fn add_item(items: &mut Vec<String>) {
+fn add_item(items: &mut Vec<GroceryItem>, next_id: &mut u32) {
     // Prompt the user to enter the item.
     println!("Please enter the item you wish to add: ");
-    // User entry goes here and is read.
-    let item = read_input();
+    // User entry of the item name.
+    let name = read_input();
+    // Build a grocery item from it; quantity starts at one, id is given to the product.
+    let item = GroceryItem::new(*next_id, name, 1);
     // Visual confirmation for the user showing the item that was added
-    println!("{} has been added!", item);
+    println!("{} has been added!", item.name);
     // Take item and store it into the list
     items.push(item);
+    // Move the counter forward so the next item gets a new id.
+    *next_id += 1;
 }
-
-fn view_items(items: &Vec<String>) {
+fn view_items(items: &Vec<GroceryItem>) {
     // Check to see if the list is empty by using a bool (.is_empty).
     if items.is_empty() {
         println!("There are no grocery items yet!");
     } else {
         // iter(): borrows each item and hands them back.
-        // enumerate(): gives each item a position.
-        // (position, item)
-        for (i, item) in items.iter().enumerate() {
-            // Display numbered grocery list.
-            // i + 1 starts the list numbered at 1
-            println!("Grocery item {}: {}", i + 1, item);
+        for item in items.iter() {
+            // Shows X if the item is checked off.
+            let mark = if item.checked { "X" } else { " " };
+            // Display grocery list.
+            println!("{}. [{}] {} ({})", item.id, mark, item.name, item.quantity);
         }
     }
 }
 fn main() {
-    // Creates an empty mutable list where each item is an owned string,
-    let mut items: Vec<String> = Vec::new();
+    let mut items: Vec<GroceryItem> = Vec::new();
+    let mut next_id: u32 = 1;
     // Loop presenting the user with options util quit is selected.
     loop {
         // Calls menu_options function.
@@ -61,24 +117,24 @@ fn main() {
         // Take user input and store it.
         let selection = read_input();
         // Take user selection and match it.
-        match selection.as_str() {
-            "1" => {
+        match MenuChoice::from_input(&selection) {
+            Some(MenuChoice::View) => {
                 println!("Viewing your grocery list");
                 view_items(&items);
-            },
-            "2" => {
+            }
+            Some(MenuChoice::Add) => {
                 println!("Add a grocery item");
-                add_item(&mut items);
-            },
-            "3" => println!("Remove a grocery item"),
-            "4" => println!("Check off an item"),
-            "5" => {
+                add_item(&mut items, &mut next_id);
+            }
+            Some(MenuChoice::Remove) => println!("Remove a grocery item"),
+            Some(MenuChoice::CheckOff) => println!("Check off an item"),
+            Some(MenuChoice::Quit) => {
                 println!("Happy Shopping!");
                 println!("Goodbye!");
                 break;
             }
             // Handles invalid input by the user.
-            _ => println!("Invalid selection: Enter a valid selection (1-5)."),
+            None => println!("Invalid selection: Enter a valid selection (1-5)."),
         }
     }
 }
