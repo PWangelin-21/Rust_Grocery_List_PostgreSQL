@@ -105,6 +105,71 @@ fn view_items(items: &Vec<GroceryItem>) {
         }
     }
 }
+// Check an item off the list using item id.
+fn check_off_item(items: &mut Vec<GroceryItem>) {
+    // Check to see if the list is empty.
+    if items.is_empty() {
+        println!("There are no grocery items yet!");
+        return;
+    }
+    // Shows the list to the user so the proper id can be found.
+    view_items(items);
+    println!("Enter the id of the item you wish to check off: ");
+    // Take user input for ID check to make sure user entry is an approved number.
+    let id: u32 = match read_input().parse() {
+        Ok(num) => num,
+        Err(_) => {
+            println!("Please enter a valid ID!");
+            return;
+        }
+    };
+    // Search the list for an item with the entered id.
+    for item in items.iter_mut() {
+        if item.id == id {
+            item.check_off();
+            println!("{} is now checked off!", item.name);
+            return;
+        }
+    }
+    println!("No item with id {} found! ", id);
+}
+// Function to remove an item from grocery list.
+fn delete_item(items: &mut Vec<GroceryItem>) {
+    if items.is_empty() {
+        println!("There are no grocery items yet!");
+        return;
+    }
+    // Shows the list to the user so the proper id can be found.
+    view_items(items);
+    println!("Enter the id of the item you wish to delete: ");
+    // Check for a valid user entered id.
+    let id: u32 = match read_input().parse() {
+        Ok(num) => num,
+        Err(_) => {
+            println!("Please enter a valid ID!");
+            return;
+        }
+    };
+    // Position of the matching item.
+    let mut found: Option<usize> = None;
+    // Search the positions to find the id.
+    for (index, item) in items.iter().enumerate() {
+        if item.id == id {
+            // Remembers the position
+            found = Some(index);
+            // Once found loop closes
+            break;
+        }
+    }
+    // Remove after loop and once the list isn't borrowed anymore.
+    match found {
+        Some(index) => {
+            let removed = items.remove(index);
+            println!("{} has been removed from your list", removed.name);
+        }
+        None => println!("No item with id {} exists!", id),
+    }
+}
 fn main() {
     let mut items: Vec<GroceryItem> = Vec::new();
     let mut next_id: u32 = 1;
@@ -126,8 +191,14 @@ fn main() {
                 println!("Add a grocery item");
                 add_item(&mut items, &mut next_id);
             }
-            Some(MenuChoice::Remove) => println!("Remove a grocery item"),
-            Some(MenuChoice::CheckOff) => println!("Check off an item"),
+            Some(MenuChoice::Remove) => {
+                println!("Remove a grocery item");
+                delete_item(&mut items);
+            }
+            Some(MenuChoice::CheckOff) => {
+                println!("Check off an item");
+                check_off_item(&mut items);
+            }
             Some(MenuChoice::Quit) => {
                 println!("Happy Shopping!");
                 println!("Goodbye!");
