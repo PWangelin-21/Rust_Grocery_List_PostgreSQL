@@ -82,10 +82,26 @@ fn add_item(items: &mut Vec<GroceryItem>, next_id: &mut u32) {
     println!("Please enter the item you wish to add: ");
     // User entry of the item name.
     let name = read_input();
-    // Build a grocery item from it; quantity starts at one, id is given to the product.
-    let item = GroceryItem::new(*next_id, name, 1);
+    // Prompt user for the quantity.
+    println!("Enter the quantity needed: ");
+    // Takes inputted quantity and checks to see if it's a proper number.
+    let quantity: u32 = match read_input().parse() {
+        Ok(num) => num,
+        Err(_) => {
+            println!("Invalid quantity, quantity must be a whole number!");
+            return;
+        }
+    };
+    // Check to ensure quantity isn't 0.
+    if quantity == 0 {
+        println!("Quantity must be at least 1 to be added!");
+        println!("ITEM NOT ADDED!");
+        return;
+    }
+    // Build a grocery item from it; takes user input for quantity, id is given to the product.
+    let item = GroceryItem::new(*next_id, name, quantity);
     // Visual confirmation for the user showing the item that was added
-    println!("{} has been added!", item.name);
+    println!("{} ({}) has been added!", item.name, item.quantity);
     // Take item and store it into the list
     items.push(item);
     // Move the counter forward so the next item gets a new id.
