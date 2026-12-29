@@ -33,6 +33,132 @@ impl GroceryItem {
         self.checked = true;
     }
 }
+// Holds grocery list and ids.
+#[derive(Debug)]
+struct GroceryList {
+    items: Vec<GroceryItem>,
+    next_id: u32,
+}
+// Methods for a GroceryList
+impl GroceryList {
+    // Build an empty list with the id starting at 1
+    fn new() -> GroceryList {
+        GroceryList {
+            items: Vec::new(),
+            next_id: 1,
+        }
+    }
+    fn view(&self) {
+        // Check to see if the list is empty by using a bool (.is_empty).
+        if self.items.is_empty() {
+            println!("There are no grocery items yet!");
+        } else {
+            // iter(): borrows each item and hands them back.
+            for item in self.items.iter() {
+                // Shows X if the item is checked off.
+                let mark = if item.checked { "X" } else { " " };
+                // Display grocery list.
+                println!("{}. [{}] {} ({})", item.id, mark, item.name, item.quantity);
+            }
+        }
+    }
+    // Add a new item to the items list that is owned in main.
+    fn add(&mut self) {
+        // Prompt the user to enter the item.
+        println!("Please enter the item you wish to add: ");
+        // User entry of the item name.
+        let name = read_input();
+        // Prompt user for the quantity.
+        println!("Enter the quantity needed: ");
+        // Takes inputted quantity and checks to see if it's a proper number.
+        let quantity: u32 = match read_input().parse() {
+            Ok(num) => num,
+            Err(_) => {
+                println!("Invalid quantity, quantity must be a whole number!");
+                return;
+            }
+        };
+        // Check to ensure quantity isn't 0.
+        if quantity == 0 {
+            println!("Quantity must be at least 1 to be added!");
+            println!("ITEM NOT ADDED!");
+            return;
+        }
+        // Build a grocery item from it; takes user input for quantity, id is given to the product.
+        let item = GroceryItem::new(self.next_id, name, quantity);
+        // Visual confirmation for the user showing the item that was added
+        println!("{} ({}) has been added!", item.name, item.quantity);
+        // Take item and store it into the list
+        self.items.push(item);
+        // Move the counter forward so the next item gets a new id.
+        self.next_id += 1;
+    }
+    // Check an item off the list using item id.
+    fn check_off_item(&mut self) {
+        // Check to see if the list is empty.
+        if self.items.is_empty() {
+            println!("There are no grocery items yet!");
+            return;
+        }
+        // Shows the list to the user so the proper id can be found.
+        self.view();
+        println!("Enter the id of the item you wish to check off: ");
+        // Take user input for ID check to make sure user entry is an approved number.
+        let id: u32 = match read_input().parse() {
+            Ok(num) => num,
+            Err(_) => {
+                println!("Please enter a valid ID!");
+                return;
+            }
+        };
+        // Search the list for an item with the entered id.
+        for item in self.items.iter_mut() {
+            if item.id == id {
+                item.check_off();
+                println!("{} is now checked off!", item.name);
+                return;
+            }
+        }
+        println!("No item with id {} found! ", id);
+    }
+    // Function to remove an item from grocery list.
+    fn remove(&mut self) {
+        if self.items.is_empty() {
+            println!("There are no grocery items yet!");
+            return;
+        }
+        // Show the list to the user so the proper id can be found.
+        self.view();
+        println!("Enter the id of the item you wish to delete: ");
+        // Check for a valid user entered id.
+        let id: u32 = match read_input().parse() {
+            Ok(num) => num,
+            Err(_) => {
+                println!("Please enter a valid ID!");
+                return;
+            }
+        };
+        // Position of the matching item.
+        let mut found: Option<usize> = None;
+        // Search the positions to find the id.
+        for (index, item) in self.items.iter().enumerate() {
+            if item.id == id {
+                // Remembers the position
+                found = Some(index);
+                // Once found loop closes
+                break;
+            }
+        }
+        // Remove after loop and once the list isn't borrowed anymore.
+        match found {
+            Some(index) => {
+                let removed = self.items.remove(index);
+                println!("{} has been removed from your list", removed.name);
+            }
+            None => println!("No item with id {} exists!", id),
+        }
+    }
+}
 // Generate debug printing.
 #[derive(Debug)]
 // The five actions a user can pick from the main menu.
@@ -77,103 +203,8 @@ fn read_input() -> String {
         .expect("Failed to read selection");
     selection.trim().to_string()
 }
-// Add a new item to the items list that is owned in main.
-fn add_item(items: &mut Vec<GroceryItem>, next_id: &mut u32) {
-    // Prompt the user to enter the item.
-    println!("Please enter the item you wish to add: ");
-    // User entry of the item name.
-    let name = read_input();
-    // Build a grocery item from it; quantity starts at one, id is given to the product.
-    let item = GroceryItem::new(*next_id, name, 1);
-    // Visual confirmation for the user showing the item that was added
-    println!("{} has been added!", item.name);
-    // Take item and store it into the list
-    items.push(item);
-    // Move the counter forward so the next item gets a new id.
-    *next_id += 1;
-}
-fn view_items(items: &Vec<GroceryItem>) {
-    // Check to see if the list is empty by using a bool (.is_empty).
-    if items.is_empty() {
-        println!("There are no grocery items yet!");
-    } else {
-        // iter(): borrows each item and hands them back.
-        for item in items.iter() {
-            // Shows X if the item is checked off.
-            let mark = if item.checked { "X" } else { " " };
-            // Display grocery list.
-            println!("{}. [{}] {} ({})", item.id, mark, item.name, item.quantity);
-        }
-    }
-}
-// Check an item off the list using item id.
-fn check_off_item(items: &mut Vec<GroceryItem>) {
-    // Check to see if the list is empty.
-    if items.is_empty() {
-        println!("There are no grocery items yet!");
-        return;
-    }
-    // Shows the list to the user so the proper id can be found.
-    view_items(items);
-    println!("Enter the id of the item you wish to check off: ");
-    // Take user input for ID check to make sure user entry is an approved number.
-    let id: u32 = match read_input().parse() {
-        Ok(num) => num,
-        Err(_) => {
-            println!("Please enter a valid ID!");
-            return;
-        }
-    };
-    // Search the list for an item with the entered id.
-    for item in items.iter_mut() {
-        if item.id == id {
-            item.check_off();
-            println!("{} is now checked off!", item.name);
-            return;
-        }
-    }
-    println!("No item with id {} found! ", id);
-}
-// Function to remove an item from grocery list.
-fn delete_item(items: &mut Vec<GroceryItem>) {
-    if items.is_empty() {
-        println!("There are no grocery items yet!");
-        return;
-    }
-    // Shows the list to the user so the proper id can be found.
-    view_items(items);
-    println!("Enter the id of the item you wish to delete: ");
-    // Check for a valid user entered id.
-    let id: u32 = match read_input().parse() {
-        Ok(num) => num,
-        Err(_) => {
-            println!("Please enter a valid ID!");
-            return;
-        }
-    };
-    // Position of the matching item.
-    let mut found: Option<usize> = None;
-    // Search the positions to find the id.
-    for (index, item) in items.iter().enumerate() {
-        if item.id == id {
-            // Remembers the position
-            found = Some(index);
-            // Once found loop closes
-            break;
-        }
-    }
-    // Remove after loop and once the list isn't borrowed anymore.
-    match found {
-        Some(index) => {
-            let removed = items.remove(index);
-            println!("{} has been removed from your list", removed.name);
-        }
-        None => println!("No item with id {} exists!", id),
-    }
-}
 fn main() {
-    let mut items: Vec<GroceryItem> = Vec::new();
-    let mut next_id: u32 = 1;
+    let mut list = GroceryList::new();
     // Loop presenting the user with options util quit is selected.
     loop {
         // Calls menu_options function.
@@ -186,19 +217,19 @@ fn main() {
         match MenuChoice::from_input(&selection) {
             Some(MenuChoice::View) => {
                 println!("Viewing your grocery list");
-                view_items(&items);
+                list.view();
             }
             Some(MenuChoice::Add) => {
                 println!("Add a grocery item");
-                add_item(&mut items, &mut next_id);
+                list.add();
             }
             Some(MenuChoice::Remove) => {
                 println!("Remove a grocery item");
-                delete_item(&mut items);
+                list.remove();
             }
             Some(MenuChoice::CheckOff) => {
                 println!("Check off an item");
-                check_off_item(&mut items);
+                list.check_off_item();
             }
             Some(MenuChoice::Quit) => {
                 println!("Happy Shopping!");
